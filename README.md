@@ -1,5 +1,8 @@
 # claude-codex-bridge
 
+> 🤖 用 AI 助手安装: 让你的 AI 助手 (Claude Code, Codex, Cursor 等) 读 [AI-INSTALL.md](AI-INSTALL.md), 按里面的步骤检查, 询问并安装.
+> Using an AI assistant? Ask it to read [AI-INSTALL.md](AI-INSTALL.md) and follow it.
+
 [中文](#中文) | [English](#english)
 
 配套的规则与模板在 https://github.com/harrison-ming/ai-workflows .
