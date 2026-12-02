@@ -16,6 +16,7 @@
 - Every `cwd` must be an absolute path to an existing directory. It is canonicalized with `realpath` (resolving symlinks) and must be the same as, or inside, an allowed root. Relative paths, same-prefix siblings (`/a/app` does not allow `/a/app-other`) and symlinks whose target is outside the roots are rejected with `WORKSPACE_NOT_ALLOWED`.
 - A session is bound to its first canonical `cwd` for its whole life. A later call with a different directory fails with `SESSION_CWD_MISMATCH`, and the saved `cwd` is re-checked against the current allow-list on every turn, so removing a root from the configuration also blocks existing sessions bound to it.
 - The `codex_sessions` filter is checked against the same allow-list.
+- `codex_sessions` and `codex_session_archive` only see sessions whose saved `cwd` is inside the current allowed roots (archiving any other key fails with `SESSION_NOT_FOUND`), so a shared state database does not expose other projects' sessions.
 
 ### Sandbox modes
 
@@ -34,7 +35,7 @@ Effect: Codex uses its local ChatGPT / Codex login, and API keys present in the 
 
 ### Session locking
 
-Each `session_key` has a filesystem lock under the state directory. Only one turn (or archive operation) per key runs at a time, across processes on the same machine. A concurrent request waits at most 750 ms and then fails with `SESSION_BUSY` instead of queuing. Locks are kept alive by a heartbeat during long turns and are reclaimed only when the owning process is gone (same host) or the lease has expired. This prevents two callers from interleaving turns on one Codex thread; it is a consistency control, not an access control.
+Each `session_key` has a filesystem lock under the state directory. Only one turn (or archive operation) per key runs at a time, across processes on the same machine. A concurrent request waits at most 750 ms and then fails with `SESSION_BUSY` instead of queuing. Locks are kept alive by a heartbeat during long turns and are reclaimed only when the owning process on the same host is gone, or, for a lock from another host or without a readable owner file, after the lease expires. This prevents two callers from interleaving turns on one Codex thread; it is a consistency control, not an access control.
 
 ### No silent replacement
 
@@ -59,7 +60,7 @@ If a first turn fails before Codex produces a thread ID, the record stays in `er
 - **The environment of Claude Code itself.** Filtering applies only to the Codex child process started by the bridge.
 - **Cross-host locking.** Locks are designed for one machine. If the state directory is shared across hosts, a lock from another host is respected only until its lease expires.
 - **Concurrent stale-lock takeover.** Reclaiming a stale lock is a check-then-remove sequence. If two bridge processes reclaim the same stale lock at the same moment, both may proceed. In normal single-user use this needs a crashed turn plus two simultaneous retries on the same `session_key`.
-- **Error text.** When a Codex turn fails, its error message is stored in the state database, logged to stderr and returned to Claude after the redaction filter, truncated to 2,000 characters. Error messages from the SDK could contain fragments of prompt text or other data the filter does not recognize.
+- **Error text.** Error messages from the SDK could contain fragments the redaction filter does not recognize; they are still stored, logged and returned (see "Local state and logs").
 - **Proxy and locale variables.** Proxy variables are forwarded unchanged, including any credentials embedded in the proxy URL; all `LC_*` variables are forwarded.
 - **Windows permissions.** The `0700` / `0600` modes are POSIX permissions. On Windows they do not create an owner-only ACL; keep the state directory inside your user profile.
 - **Workspace replaced after validation.** The workspace path is validated, then passed to Codex as a path. Replacing the directory in between (for example with a symlink) can change where Codex runs. Use stable workspace paths you control. On resume, a saved workspace that now resolves somewhere else is rejected.

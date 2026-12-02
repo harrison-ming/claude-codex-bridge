@@ -60,6 +60,8 @@ Registers four MCP tools and the server instructions:
 
 Inputs are validated with zod: `session_key` is 1-128 chars matching `^[A-Za-z0-9][A-Za-z0-9._:-]*$`, `prompt` is 1-200,000 chars. Every result carries both a text block and `structuredContent`. Errors are converted to `isError: true` results with a code (`BridgeServiceError`, `WorkspacePolicyError` and `SessionLockBusyError` codes, otherwise `INTERNAL_ERROR`) and a redacted, truncated message.
 
+Turn results put Codex's final response in the text block. `codex_sessions` returns `{ sessions: [...] }` and `codex_session_archive` returns `{ session: ... }`; each session object (`serializeSession`) has `session_key`, `thread_id`, `cwd`, `sandbox_mode`, `status`, `archived`, `created_at`, `updated_at`, `last_used_at`, `archived_at` and `last_error`. `status` is the state of the last turn (`pending`, `active` or `error`); `archived` is a separate boolean derived from `archived_at`.
+
 ### `bridge-service.ts`
 
 The core logic of a turn (`codex_analyze` / `codex_execute`), all inside the session lock:
@@ -67,7 +69,7 @@ The core logic of a turn (`codex_analyze` / `codex_execute`), all inside the ses
 1. Load the existing session record, if any.
 2. Resolve the workspace:
    - new session without `cwd` -> `CWD_REQUIRED`;
-   - existing session: the saved `cwd` is re-checked against the allow-list;
+   - existing session: the saved `cwd` is re-checked against the allow-list, and if it now resolves to a different canonical path (for example it was replaced by a symlink) -> `SESSION_CWD_MISMATCH`;
    - if `cwd` is given for an existing session and its canonical path differs from the saved one -> `SESSION_CWD_MISMATCH`.
 3. Reject archived sessions (`SESSION_ARCHIVED`).
 4. If a record exists but has no thread ID (a previous first turn failed before Codex produced one), require `retry_failed: true` (`SESSION_RETRY_REQUIRED`).
@@ -77,7 +79,7 @@ The core logic of a turn (`codex_analyze` / `codex_execute`), all inside the ses
 
 `codex_analyze` maps to sandbox mode `read-only`, `codex_execute` to `workspace-write`. The mode is stored per record but is chosen per call, so one thread can alternate between the two.
 
-`listSessions` validates the optional `cwd` filter against the allow-list and matches it exactly (no subdirectory matching). `archiveSession` takes the same session lock and toggles `archived_at`; it fails with `SESSION_NOT_FOUND` for unknown keys.
+`listSessions` validates the optional `cwd` filter against the allow-list and matches it exactly (no subdirectory matching); it drops sessions whose saved `cwd` is outside the current allowed roots. `archiveSession` takes the same session lock and toggles `archived_at`; it fails with `SESSION_NOT_FOUND` for unknown keys and for sessions outside the current allowed roots.
 
 ### `workspace-policy.ts`
 
@@ -140,7 +142,7 @@ The turn returns the thread ID, Codex's final response and token usage. If Codex
 
 ### `logger.ts`
 
-Structured JSON-line logger with a minimum level. Writes only to stderr. Turn start / completion / failure are logged with session key, cwd, sandbox mode and thread ID; prompts and responses are not logged.
+Structured JSON-line logger with a minimum level. Writes only to stderr. Startup logs the state directory and the allowed roots. Turn start logs the session key, cwd, sandbox mode and whether the thread is resumed; completion logs the session key and thread ID; failure logs the session key, thread ID and the redacted error. Prompts and responses are not logged.
 
 ## Data flow of one turn
 

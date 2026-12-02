@@ -178,7 +178,7 @@ Tool errors are returned as `[CODE] message`.
 
 - Do not commit, push or publish anything on the user's behalf.
 - Do not read, print or move the user's credentials, tokens or API keys. Do not open Codex's login files.
-- Do not change global configuration unless the user chose global scope in step 2. Use `--scope user` only if the user chose it.
+- Do not change user-level configuration: use `--scope user` only if the user chose it in section 2.
 - Do not delete or overwrite existing user files without explicit confirmation.
 - Never put the user's home directory or the filesystem root (`/`, or a drive root such as `C:\`) into `CODEX_BRIDGE_ALLOWED_ROOTS` unless the user explicitly chooses it after you explain that Codex could then edit anything under it.
 - Do not run `codex login` or handle login for the user; ask them to do it.
