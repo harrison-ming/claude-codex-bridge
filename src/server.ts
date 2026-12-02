@@ -175,7 +175,9 @@ function serializeSession(session: SessionRecord): Record<string, unknown> {
     thread_id: session.threadId,
     cwd: session.cwd,
     sandbox_mode: session.mode,
+    // status is the state of the last turn (pending / active / error), not archival.
     status: session.status,
+    archived: session.archivedAt !== null,
     created_at: session.createdAt,
     updated_at: session.updatedAt,
     last_used_at: session.lastUsedAt,
