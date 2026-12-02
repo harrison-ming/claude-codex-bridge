@@ -1,0 +1,47 @@
+{
+  "name": "claude-codex-bridge",
+  "version": "0.1.0",
+  "description": "Let Claude Code hand work to Codex through a local MCP server, with persistent sessions per project.",
+  "keywords": [
+    "claude-code",
+    "codex",
+    "mcp",
+    "model-context-protocol",
+    "ai-agents"
+  ],
+  "license": "MIT",
+  "author": "Harrison Ming",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/harrison-ming/claude-codex-bridge.git"
+  },
+  "type": "module",
+  "bin": {
+    "claude-codex-bridge": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/index.js",
+    "test": "node --import tsx --test tests/**/*.test.ts",
+    "prepublishOnly": "npm run build"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.0.0",
+    "@openai/codex-sdk": "0.172.0",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3"
+  }
+}

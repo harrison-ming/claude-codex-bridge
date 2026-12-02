@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+*.log
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+.DS_Store
