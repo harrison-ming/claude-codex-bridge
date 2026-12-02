@@ -44,7 +44,7 @@ Note: `claude mcp list` starts each configured server briefly to health-check it
 Already installed? `claude mcp list` shows servers from all scopes (user, local and project), and the user may have chosen any name. Look for an entry whose command ends in `claude-codex-bridge/dist/index.js` (or `claude-codex-bridge\dist\index.js`), not for a specific name. If you find one:
 
 - If it is user scope, its tools are already available in every project. ASK whether another copy is needed at all; usually it is not.
-- Otherwise tell the user it is already installed and ASK whether to stop, update the existing clone (section 3), or add it under a different name or scope.
+- Otherwise tell the user it is already installed and ASK whether to stop, update the existing clone (section 3), or add it under a different name or scope. If the user wants another copy, pick a `<NAME>` that `claude mcp list` does not already show.
 
 ## 2. ASK the user before changing anything
 
@@ -147,7 +147,7 @@ Run these from the project root.
 
 | Step | Command / action | Expected |
 |---|---|---|
-| 1 | `claude mcp list` | An entry `<NAME>` with the `node <CLONE_DIR>/dist/index.js` command, reported as connected. For project scope, the normal result before first use is "Pending approval (run `claude` to approve)": ask the user to start `claude` in the project and accept the server when asked, then run `claude mcp list` again |
+| 1 | `claude mcp list` | An entry `<NAME>` with the `node <CLONE_DIR>/dist/index.js` command, reported as connected. For project scope, the normal result before first use is "Pending approval (run `claude` to approve)": ask the user to start `claude` in the project and accept the server when asked, then run `claude mcp list` again. Step 2 below works before approval, so a non-interactive check need not wait |
 | 2 (non-interactive) | Project scope: `claude -p "Call the codex_sessions tool and print its result." --mcp-config .mcp.json --strict-mcp-config --allowedTools mcp__<NAME>__codex_sessions`. Local or user scope: the same command without `--mcp-config .mcp.json --strict-mcp-config` | A JSON result like `{"sessions": []}`, or a list of existing sessions. No error |
 | 3 (optional, end-to-end, non-interactive) | `claude -p "Call codex_analyze with session_key install-check, cwd <PROJECT_ROOT_ABS_PATH>, prompt 'List the top-level files in this directory. Do not modify anything.' Then call codex_session_archive with session_key install-check. Print both results." --mcp-config .mcp.json --strict-mcp-config --allowedTools mcp__<NAME>__codex_analyze,mcp__<NAME>__codex_session_archive` (drop the two `--mcp-config` flags for local or user scope) | `codex_analyze` returns text from Codex listing files, with `sandbox_mode` = `read-only` and a `thread_id`. `codex_session_archive` returns `Session archived: install-check` and `archived: true`; its `status` may still be `active`, because `status` is the state of the last turn (pending / active / error), not archival. Archiving only hides the mapping; Codex history is not deleted. This step uses the user's Codex usage (see "Cost" in section 2) |
 | 2-3 (interactive alternative) | Ask the user to start a NEW Claude Code session in the project (servers are loaded at session start) and ask Claude Code to call the same tools | Same results as above |
