@@ -65,10 +65,14 @@ export class BridgeService {
       input.cwd === undefined
         ? undefined
         : await this.workspacePolicy.resolveAllowed(input.cwd);
-    return this.sessions.list({
-      ...(workspace === undefined ? {} : { workspace }),
-      includeArchived: input.includeArchived === true,
-    });
+    // A shared state database can hold sessions of other projects: only show
+    // sessions whose workspace is inside the roots this server allows.
+    return this.sessions
+      .list({
+        ...(workspace === undefined ? {} : { workspace }),
+        includeArchived: input.includeArchived === true,
+      })
+      .filter((record) => this.workspacePolicy.contains(record.cwd));
   }
 
   archiveSession(
@@ -76,7 +80,7 @@ export class BridgeService {
   ): Promise<SessionRecord> {
     return this.locks.withLock(input.sessionKey, async () => {
       const existing = this.sessions.get(input.sessionKey);
-      if (existing === undefined) {
+      if (existing === undefined || !this.workspacePolicy.contains(existing.cwd)) {
         throw new BridgeServiceError(
           "SESSION_NOT_FOUND",
           `Session does not exist: ${input.sessionKey}`,
@@ -199,6 +203,18 @@ export class BridgeService {
       existing === undefined
         ? undefined
         : await this.workspacePolicy.resolveAllowed(existing.cwd);
+    if (
+      existing !== undefined &&
+      savedWorkspace !== undefined &&
+      savedWorkspace !== existing.cwd
+    ) {
+      // The saved directory now resolves somewhere else (for example it was
+      // replaced by a symlink): never send the old thread to a new place.
+      throw new BridgeServiceError(
+        "SESSION_CWD_MISMATCH",
+        `Session "${existing.sessionKey}" is bound to ${existing.cwd}, which now resolves to ${savedWorkspace}.`,
+      );
+    }
     if (requestedCwd === undefined) {
       return savedWorkspace!;
     }

@@ -1,5 +1,5 @@
 import { realpath, stat } from "node:fs/promises";
-import { isAbsolute, relative, resolve } from "node:path";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 
 export class WorkspacePolicyError extends Error {
   readonly code = "WORKSPACE_NOT_ALLOWED";
@@ -69,15 +69,7 @@ export class WorkspacePolicy {
       );
     }
 
-    const allowed = this.roots.some((root) => {
-      const pathFromRoot = relative(root, canonicalPath);
-      return (
-        pathFromRoot === "" ||
-        (!pathFromRoot.startsWith("..") && !isAbsolute(pathFromRoot))
-      );
-    });
-
-    if (!allowed) {
+    if (!this.contains(canonicalPath)) {
       throw new WorkspacePolicyError(
         `Workspace is outside the configured allowlist: ${canonicalPath}`,
       );
@@ -85,6 +77,21 @@ export class WorkspacePolicy {
 
     return canonicalPath;
   }
+
+  /** True when an already canonical path lies inside one of the configured roots. */
+  contains(canonicalPath: string): boolean {
+    return this.roots.some((root) => isInside(root, canonicalPath));
+  }
+}
+
+function isInside(root: string, candidate: string): boolean {
+  const pathFromRoot = relative(root, candidate);
+  return (
+    pathFromRoot === "" ||
+    (pathFromRoot !== ".." &&
+      !pathFromRoot.startsWith(`..${sep}`) &&
+      !isAbsolute(pathFromRoot))
+  );
 }
 
 function errorMessage(error: unknown): string {

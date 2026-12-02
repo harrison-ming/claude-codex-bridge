@@ -60,7 +60,8 @@ export function loadConfig(
   environment: NodeJS.ProcessEnv = process.env,
   cwd: string = process.cwd(),
 ): BridgeConfig {
-  const stateDir = resolve(environment.CODEX_BRIDGE_STATE_DIR ?? defaultStateDir(environment));
+  const override = environment.CODEX_BRIDGE_STATE_DIR?.trim();
+  const stateDir = resolve(override ? override : defaultStateDir(environment));
 
   return {
     stateDir,

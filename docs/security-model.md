@@ -58,6 +58,11 @@ If a first turn fails before Codex produces a thread ID, the record stays in `er
 - **Other local users or processes running as you.** Anything running as your user can read the state directory, start its own Codex, or edit the database and lock files.
 - **The environment of Claude Code itself.** Filtering applies only to the Codex child process started by the bridge.
 - **Cross-host locking.** Locks are designed for one machine. If the state directory is shared across hosts, a lock from another host is respected only until its lease expires.
+- **Concurrent stale-lock takeover.** Reclaiming a stale lock is a check-then-remove sequence. If two bridge processes reclaim the same stale lock at the same moment, both may proceed. In normal single-user use this needs a crashed turn plus two simultaneous retries on the same `session_key`.
+- **Error text.** When a Codex turn fails, its error message is stored in the state database, logged to stderr and returned to Claude after the redaction filter, truncated to 2,000 characters. Error messages from the SDK could contain fragments of prompt text or other data the filter does not recognize.
+- **Proxy and locale variables.** Proxy variables are forwarded unchanged, including any credentials embedded in the proxy URL; all `LC_*` variables are forwarded.
+- **Windows permissions.** The `0700` / `0600` modes are POSIX permissions. On Windows they do not create an owner-only ACL; keep the state directory inside your user profile.
+- **Workspace replaced after validation.** The workspace path is validated, then passed to Codex as a path. Replacing the directory in between (for example with a symlink) can change where Codex runs. Use stable workspace paths you control. On resume, a saved workspace that now resolves somewhere else is rejected.
 - **Resource limits.** There is no timeout, rate limit or cost cap on turns; a turn runs until Codex finishes.
 
 ## Recommendations

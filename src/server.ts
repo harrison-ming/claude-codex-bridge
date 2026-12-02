@@ -56,7 +56,7 @@ export function createMcpServer(service: BridgeService): McpServer {
         readOnlyHint: true,
         destructiveHint: false,
         idempotentHint: false,
-        openWorldHint: false,
+        openWorldHint: true,
       },
     },
     async ({ session_key, prompt, cwd, retry_failed }) => {
@@ -85,7 +85,7 @@ export function createMcpServer(service: BridgeService): McpServer {
         readOnlyHint: false,
         destructiveHint: true,
         idempotentHint: false,
-        openWorldHint: false,
+        openWorldHint: true,
       },
     },
     async ({ session_key, prompt, cwd, retry_failed }) => {

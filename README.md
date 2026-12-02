@@ -16,7 +16,7 @@
 
 ### 环境要求
 
-- Node.js >= 22.5 (用到内置的 `node:sqlite`)
+- Node.js >= 22.13 (用到内置的 `node:sqlite`)
 - 已安装并登录 Codex CLI (桥接器使用本机的 Codex / ChatGPT 登录, 不读取 `OPENAI_API_KEY`)
 - Claude Code
 
@@ -124,7 +124,7 @@ The idea: **one commander AI, one worker AI**. Claude understands the goal, brea
 
 ### Requirements
 
-- Node.js >= 22.5 (uses the built-in `node:sqlite`)
+- Node.js >= 22.13 (uses the built-in `node:sqlite`)
 - Codex CLI installed and logged in (the bridge uses your local Codex / ChatGPT login and does not read `OPENAI_API_KEY`)
 - Claude Code
 

@@ -93,3 +93,12 @@ test("rejects files and paths that do not exist", async (t) => {
     WorkspacePolicyError,
   );
 });
+
+test("sibling names starting with two dots stay inside the root", async (t) => {
+  const { allowed } = await fixture(t);
+  const dotted = join(allowed, "..cache");
+  await mkdir(dotted);
+  const policy = await WorkspacePolicy.create([allowed]);
+  assert.equal(await policy.resolveAllowed(dotted), await realpath(dotted));
+  assert.equal(policy.contains(join(await realpath(allowed), "..", "elsewhere")), false);
+});
